@@ -212,14 +212,18 @@ mod i18n_tests {
         let mut headers = axum::http::HeaderMap::new();
         let language = "fr-CA,zh-TW;q=0.8,</script><script>alert(1)</script>";
         headers.insert(header::ACCEPT_LANGUAGE, language.parse().unwrap());
-        let response = index_response(INDEX_HTML, &headers);
-        assert_eq!(response.headers()[header::VARY], "Accept-Language");
-        let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
-        let html = std::str::from_utf8(&body).unwrap();
-        assert!(!html.contains("__POCKETSHARE_ACCEPT_LANGUAGE__"));
-        let json = html.split("const requestLanguages = ").nth(1).unwrap()
-            .split(";\n").next().unwrap();
-        assert!(!json.contains("</script>"));
-        assert_eq!(serde_json::from_str::<String>(json).unwrap(), language);
+        // Exercise both Unix and Windows checkout line endings on every platform.
+        let lf_html = INDEX_HTML.replace("\r\n", "\n");
+        for source in [lf_html.clone(), lf_html.replace('\n', "\r\n")] {
+            let response = index_response(&source, &headers);
+            assert_eq!(response.headers()[header::VARY], "Accept-Language");
+            let body = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+            let html = std::str::from_utf8(&body).unwrap();
+            assert!(!html.contains("__POCKETSHARE_ACCEPT_LANGUAGE__"));
+            let json = html.split_once("const requestLanguages = ").unwrap().1
+                .lines().next().unwrap().trim_end().strip_suffix(';').unwrap();
+            assert!(!json.contains("</script>"));
+            assert_eq!(serde_json::from_str::<String>(json).unwrap(), language);
+        }
     }
 }
