@@ -30,6 +30,8 @@ const ICON_MASKABLE_512_PNG: &[u8] = include_bytes!("../../web/icon-maskable-512
 const APPLE_TOUCH_ICON_PNG: &[u8] = include_bytes!("../../web/apple-touch-icon.png");
 /// Replaced at startup with the configured `--path-prefix` before serving.
 const PATH_PREFIX_PLACEHOLDER: &str = "__POCKETSHARE_PATH_PREFIX__";
+const VERSION_PLACEHOLDER: &str = "__POCKETSHARE_VERSION__";
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Icons are immutable for a given build; the shell documents are not, so they
 /// must be revalidated or a redeploy can be pinned behind a stale HTTP cache.
@@ -122,6 +124,7 @@ async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt::init();
 
     let config = config::Config::load()?;
+    tracing::info!("pocket-share-server v{APP_VERSION}");
     tracing::info!("config file: {}", config.config_path.display());
     tracing::info!("api_key stored at {}", config.settings.data_dir.join("api_key").display());
 
@@ -150,6 +153,7 @@ async fn main() -> anyhow::Result<()> {
     let inject = |s: &str| -> &'static str {
         Box::leak(
             s.replace(PATH_PREFIX_PLACEHOLDER, &state.config.settings.path_prefix)
+                .replace(VERSION_PLACEHOLDER, APP_VERSION)
                 .into_boxed_str(),
         )
     };

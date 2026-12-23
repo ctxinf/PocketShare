@@ -1,10 +1,11 @@
 use crate::config::Config;
-use crate::progress::Progress;
+use crate::progress::{human_bytes, Progress};
 use crate::retry::{with_retry, NonRetryable};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 /// Chunk size the upload body is sliced into. This is what bounds progress
 /// granularity: the counter can only advance once per chunk, so a huge chunk
@@ -87,10 +88,22 @@ pub async fn put_content(
     content: &[u8],
     ttl: Option<i64>,
     public: Option<bool>,
+    verbose: bool,
 ) -> Result<String> {
     let url = put_url(cfg, key, ttl, public);
+    if verbose {
+        eprintln!(
+            "[1/3] POST {url}  (kind=text, size={}, ttl={}, public={})",
+            human_bytes(content.len() as u64),
+            ttl.map(|v| format!("{v}s")).unwrap_or_else(|| "default".to_string()),
+            public.unwrap_or(true),
+        );
+        eprintln!("[2/3] uploading...");
+    }
+
+    let started = Instant::now();
     let progress = Arc::new(Mutex::new(Progress::new(content.len() as u64)));
-    let resp: Result<PutResponse> = with_retry(|| async {
+    let resp: Result<(reqwest::StatusCode, PutResponse)> = with_retry(|| async {
         // Each attempt re-sends from byte 0, so the bar has to start over too.
         if let Ok(mut p) = progress.lock() {
             p.reset();
@@ -108,14 +121,24 @@ pub async fn put_content(
         if let Ok(mut p) = progress.lock() {
             p.finish_upload();
         }
+        let status = resp.status();
         check_status(&resp)?;
-        Ok(resp.json::<PutResponse>().await.context("bad response body")?)
+        let parsed = resp.json::<PutResponse>().await.context("bad response body")?;
+        Ok((status, parsed))
     })
     .await;
     if let Ok(p) = progress.lock() {
         p.clear();
     }
-    Ok(resp?.share_key)
+    let (status, parsed) = resp?;
+    if verbose {
+        eprintln!(
+            "[3/3] HTTP {status} · {}ms · share_key={}",
+            started.elapsed().as_millis(),
+            parsed.share_key
+        );
+    }
+    Ok(parsed.share_key)
 }
 
 pub async fn put_file(
@@ -124,6 +147,7 @@ pub async fn put_file(
     path: &Path,
     ttl: Option<i64>,
     public: Option<bool>,
+    verbose: bool,
 ) -> Result<String> {
     let url = put_url(cfg, key, ttl, public);
     let file_name = path
@@ -132,6 +156,17 @@ pub async fn put_file(
         .to_string_lossy()
         .to_string();
     let bytes = std::fs::read(path).with_context(|| format!("failed to read {}", path.display()))?;
+    let file_len = bytes.len() as u64;
+
+    if verbose {
+        eprintln!(
+            "[1/3] POST {url}  (kind=file, name={file_name}, size={}, ttl={}, public={})",
+            human_bytes(file_len),
+            ttl.map(|v| format!("{v}s")).unwrap_or_else(|| "default".to_string()),
+            public.unwrap_or(true),
+        );
+        eprintln!("[2/3] uploading...");
+    }
 
     // The multipart envelope is assembled by hand rather than with
     // `reqwest::multipart`, because progress needs an exact total up front and
@@ -155,9 +190,10 @@ pub async fn put_file(
     drop(bytes);
 
     let total = body_bytes.len();
+    let started = Instant::now();
     let progress = Arc::new(Mutex::new(Progress::new(total as u64)));
 
-    let resp: Result<PutResponse> = with_retry(|| async {
+    let resp: Result<(reqwest::StatusCode, PutResponse)> = with_retry(|| async {
         if let Ok(mut p) = progress.lock() {
             p.reset();
         }
@@ -177,25 +213,41 @@ pub async fn put_file(
         if let Ok(mut p) = progress.lock() {
             p.finish_upload();
         }
+        let status = resp.status();
         check_status(&resp)?;
-        Ok(resp.json::<PutResponse>().await.context("bad response body")?)
+        let parsed = resp.json::<PutResponse>().await.context("bad response body")?;
+        Ok((status, parsed))
     })
     .await;
     if let Ok(p) = progress.lock() {
         p.clear();
     }
-    Ok(resp?.share_key)
+    let (status, parsed) = resp?;
+    if verbose {
+        eprintln!(
+            "[3/3] HTTP {status} · {}ms · share_key={}",
+            started.elapsed().as_millis(),
+            parsed.share_key
+        );
+    }
+    Ok(parsed.share_key)
 }
 
-pub async fn get(cfg: &Config, key: &str) -> Result<GetResult> {
+pub async fn get(cfg: &Config, key: &str, verbose: bool) -> Result<GetResult> {
     let url = format!("{}/get/{}", cfg.server_url, key);
+    if verbose {
+        eprintln!("[1/3] GET {url}");
+    }
+    let started = Instant::now();
     with_retry(|| async {
-        let resp = client()
+        let mut resp = client()
             .get(&url)
             .header("X-API-Key", &cfg.api_key)
             .send()
             .await
             .context("network error")?;
+        let ttfb_ms = started.elapsed().as_millis();
+        let status = resp.status();
         check_status(&resp)?;
 
         let content_type = resp
@@ -204,67 +256,137 @@ pub async fn get(cfg: &Config, key: &str) -> Result<GetResult> {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_string();
+        let content_len = resp.content_length().unwrap_or(0);
+        let file_name = resp
+            .headers()
+            .get(reqwest::header::CONTENT_DISPOSITION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(extract_filename);
+
+        if verbose {
+            eprintln!(
+                "[2/3] HTTP {status} · TTFB {ttfb_ms}ms · type={}{}",
+                if content_type.is_empty() { "unknown" } else { &content_type },
+                if content_len > 0 {
+                    format!(" · size={}", human_bytes(content_len))
+                } else {
+                    String::new()
+                }
+            );
+        }
+
+        let mut progress = Progress::new(content_len);
+        let mut bytes = Vec::with_capacity(content_len as usize);
+        while let Some(chunk) = resp.chunk().await.context("failed reading response body")? {
+            bytes.extend_from_slice(&chunk);
+            progress.add(chunk.len() as u64);
+        }
+        progress.clear();
+
+        if verbose {
+            eprintln!(
+                "[3/3] done · total {}ms · {}",
+                started.elapsed().as_millis(),
+                human_bytes(bytes.len() as u64)
+            );
+        }
 
         if content_type.starts_with("text/plain") {
-            let text = resp.text().await.context("failed reading text body")?;
+            let text = String::from_utf8(bytes).context("response is not valid UTF-8 text")?;
             Ok(GetResult::Text(text))
         } else {
-            let file_name = resp
-                .headers()
-                .get(reqwest::header::CONTENT_DISPOSITION)
-                .and_then(|v| v.to_str().ok())
-                .and_then(extract_filename)
-                .unwrap_or_else(|| key.to_string());
-            let bytes = resp.bytes().await.context("failed reading file body")?.to_vec();
-            Ok(GetResult::File { file_name, bytes })
+            Ok(GetResult::File {
+                file_name: file_name.unwrap_or_else(|| key.to_string()),
+                bytes,
+            })
         }
     })
     .await
 }
 
-pub async fn list(cfg: &Config) -> Result<Vec<ListItem>> {
+pub async fn list(cfg: &Config, verbose: bool) -> Result<Vec<ListItem>> {
     let url = format!("{}/list", cfg.server_url);
-    with_retry(|| async {
+    if verbose {
+        eprintln!("[1/2] GET {url}");
+    }
+    let started = Instant::now();
+    let (status, items) = with_retry(|| async {
         let resp = client()
             .get(&url)
             .header("X-API-Key", &cfg.api_key)
             .send()
             .await
             .context("network error")?;
+        let status = resp.status();
         check_status(&resp)?;
-        Ok(resp.json::<Vec<ListItem>>().await.context("bad response body")?)
+        let items = resp.json::<Vec<ListItem>>().await.context("bad response body")?;
+        Ok((status, items))
     })
-    .await
+    .await?;
+    if verbose {
+        eprintln!(
+            "[2/2] HTTP {status} · {}ms · items={}",
+            started.elapsed().as_millis(),
+            items.len()
+        );
+    }
+    Ok(items)
 }
 
-pub async fn create_link(cfg: &Config, key: &str) -> Result<LinkResponse> {
+pub async fn create_link(cfg: &Config, key: &str, verbose: bool) -> Result<LinkResponse> {
     let url = format!("{}/link/{}", cfg.server_url, key);
-    with_retry(|| async {
+    if verbose {
+        eprintln!("[1/2] POST {url}");
+    }
+    let started = Instant::now();
+    let (status, link) = with_retry(|| async {
         let resp = client()
             .post(&url)
             .header("X-API-Key", &cfg.api_key)
             .send()
             .await
             .context("network error")?;
+        let status = resp.status();
         check_status(&resp)?;
-        Ok(resp.json::<LinkResponse>().await.context("bad response body")?)
+        let link = resp.json::<LinkResponse>().await.context("bad response body")?;
+        Ok((status, link))
     })
-    .await
+    .await?;
+    if verbose {
+        eprintln!(
+            "[2/2] HTTP {status} · {}ms · expires_at={}",
+            started.elapsed().as_millis(),
+            link.expires_at
+        );
+    }
+    Ok(link)
 }
 
-pub async fn delete(cfg: &Config, key: &str) -> Result<()> {
+pub async fn delete(cfg: &Config, key: &str, verbose: bool) -> Result<()> {
     let url = format!("{}/delete/{}", cfg.server_url, key);
-    with_retry(|| async {
+    if verbose {
+        eprintln!("[1/2] DELETE {url}");
+    }
+    let started = Instant::now();
+    let status = with_retry(|| async {
         let resp = client()
             .delete(&url)
             .header("X-API-Key", &cfg.api_key)
             .send()
             .await
             .context("network error")?;
+        let status = resp.status();
         check_status(&resp)?;
-        Ok(())
+        Ok(status)
     })
-    .await
+    .await?;
+    if verbose {
+        eprintln!(
+            "[2/2] HTTP {status} · {}ms",
+            started.elapsed().as_millis()
+        );
+    }
+    Ok(())
 }
 
 fn check_status(resp: &reqwest::Response) -> Result<()> {

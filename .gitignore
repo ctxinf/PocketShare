@@ -5,6 +5,8 @@ target/
 # Application runtime data / storage
 server/data/
 **/data/
+!android/app/src/main/java/com/app/pshare/data/
+!android/app/src/main/java/com/app/pshare/data/**
 
 # Local dev config (see DEV_TESTING.md)
 dev-config.toml

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 /// else is configured through that file so it can be edited and picked up by
 /// a plain service restart.
 #[derive(Parser, Debug, Clone)]
-#[command(about = "PocketShare server. all settings live in the config file (see --config).")]
+#[command(version, about = "PocketShare server. all settings live in the config file (see --config).")]
 pub struct Args {
     /// Path to the TOML config file. Created with defaults on first run.
     #[arg(long, default_value_os_t = default_config_path())]

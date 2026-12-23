@@ -9,6 +9,8 @@ use config::Config;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 fn config_path_display() -> String {
     config::config_path()
         .map(|p| p.display().to_string())
@@ -17,13 +19,15 @@ fn config_path_display() -> String {
 
 fn usage() -> ! {
     eprintln!(
-        "usage:
+        "pshare v{VERSION}
+
+usage:
   pshare login <api_key> [--server <url>]
-  pshare put [<share_key>] [<file_path>|<text>] [--ttl <secs>] [--private]
-  pshare get <share_key> [<out_path>]
-  pshare get <share_key> --link
-  pshare delete <share_key>
-  pshare list
+  pshare put [<share_key>] [<file_path>|<text>] [--ttl <secs>] [--private] [-v]
+  pshare get <share_key> [<out_path>] [-v]
+  pshare get <share_key> --link [-v]
+  pshare delete <share_key> [-v]
+  pshare list [-v]
 
 config file: {}",
         config_path_display()
@@ -33,16 +37,20 @@ config file: {}",
 
 fn print_help() {
     println!(
-        "pshare - CLI for PocketShare
+        "pshare v{VERSION}
 
 usage:
   pshare login <api_key> [--server <url>]   save server url + api_key
-  pshare put [<share_key>] [<file_path>|<text>] [--ttl <secs>] [--private]
-  pshare get <share_key> [<out_path>]
-  pshare get <share_key> --link              mint a temporary token download link (no api_key needed to use it)
-  pshare delete <share_key>
-  pshare list
-  pshare help | -h | --help
+  pshare put [<share_key>] [<file_path>|<text>] [--ttl <secs>] [--private] [-v]
+  pshare get <share_key> [<out_path>] [-v]
+  pshare get <share_key> --link [-v]        mint a temporary token download link (no api_key needed to use it)
+  pshare delete <share_key> [-v]
+  pshare list [-v]
+  pshare -V | --version                     print version
+  pshare help | -h | --help                 print this help
+
+options:
+  -v, --verbose                             print connection steps, progress & inspect info to stderr (pipe-safe)
 
 config file: {}",
         config_path_display()
@@ -53,15 +61,27 @@ config file: {}",
 async fn main() -> Result<()> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
-        usage();
+        print_help();
+        return Ok(());
     }
+
+    let verbose = take_flag(&mut args, "-v") || take_flag(&mut args, "--verbose");
+    if args.is_empty() {
+        print_help();
+        return Ok(());
+    }
+
     let cmd = args.remove(0);
     match cmd.as_str() {
         "login" => cmd_login(args),
-        "put" => cmd_put(args).await,
-        "get" => cmd_get(args).await,
-        "delete" => cmd_delete(args).await,
-        "list" => cmd_list(args).await,
+        "put" => cmd_put(args, verbose).await,
+        "get" => cmd_get(args, verbose).await,
+        "delete" => cmd_delete(args, verbose).await,
+        "list" => cmd_list(args, verbose).await,
+        "-V" | "--version" | "version" => {
+            println!("pshare v{VERSION}");
+            Ok(())
+        }
         "help" | "-h" | "--help" => {
             print_help();
             Ok(())
@@ -108,7 +128,7 @@ fn take_flag(args: &mut Vec<String>, flag: &str) -> bool {
     }
 }
 
-async fn cmd_put(mut args: Vec<String>) -> Result<()> {
+async fn cmd_put(mut args: Vec<String>, verbose: bool) -> Result<()> {
     let cfg = Config::load()?;
     let ttl: Option<i64> = take_flag_value(&mut args, "--ttl")
         .map(|v| v.parse().context("--ttl must be a number of seconds"))
@@ -131,9 +151,11 @@ async fn cmd_put(mut args: Vec<String>) -> Result<()> {
 
     let share_key = match content_arg {
         Some(content) if Path::new(&content).is_file() => {
-            client::put_file(&cfg, key.as_deref(), Path::new(&content), ttl, public).await?
+            client::put_file(&cfg, key.as_deref(), Path::new(&content), ttl, public, verbose).await?
         }
-        Some(text) => client::put_content(&cfg, key.as_deref(), text.as_bytes(), ttl, public).await?,
+        Some(text) => {
+            client::put_content(&cfg, key.as_deref(), text.as_bytes(), ttl, public, verbose).await?
+        }
         None => {
             let mut buf = Vec::new();
             std::io::stdin()
@@ -142,7 +164,7 @@ async fn cmd_put(mut args: Vec<String>) -> Result<()> {
             if buf.is_empty() {
                 bail!("no content provided: pass a file path, text, or pipe data via stdin");
             }
-            client::put_content(&cfg, key.as_deref(), &buf, ttl, public).await?
+            client::put_content(&cfg, key.as_deref(), &buf, ttl, public, verbose).await?
         }
     };
 
@@ -150,7 +172,7 @@ async fn cmd_put(mut args: Vec<String>) -> Result<()> {
     Ok(())
 }
 
-async fn cmd_get(mut args: Vec<String>) -> Result<()> {
+async fn cmd_get(mut args: Vec<String>, verbose: bool) -> Result<()> {
     let cfg = Config::load()?;
     let want_link = take_flag(&mut args, "--link");
     if args.is_empty() || args.len() > 2 {
@@ -162,7 +184,7 @@ async fn cmd_get(mut args: Vec<String>) -> Result<()> {
         if !args.is_empty() {
             usage();
         }
-        let link = client::create_link(&cfg, &key).await?;
+        let link = client::create_link(&cfg, &key, verbose).await?;
         println!("{}/dl/{}?token={}", cfg.server_url, key, link.token);
         println!("expires_at={} (auto-renews on access)", link.expires_at);
         return Ok(());
@@ -170,11 +192,14 @@ async fn cmd_get(mut args: Vec<String>) -> Result<()> {
 
     let out_arg = if args.is_empty() { None } else { Some(args.remove(0)) };
 
-    match client::get(&cfg, &key).await? {
+    match client::get(&cfg, &key, verbose).await? {
         GetResult::Text(text) => {
             if let Some(out) = out_arg {
                 let out_path = resolve_out_path(&out, "share.txt");
-                std::fs::write(&out_path, text)?;
+                std::fs::write(&out_path, &text)?;
+                if verbose {
+                    eprintln!("[pshare] saved text to {}", out_path.display());
+                }
                 println!("saved to {}", out_path.display());
             } else {
                 print!("{text}");
@@ -190,19 +215,22 @@ async fn cmd_get(mut args: Vec<String>) -> Result<()> {
                     std::fs::create_dir_all(parent)?;
                 }
             }
-            std::fs::write(&out_path, bytes)?;
+            std::fs::write(&out_path, &bytes)?;
+            if verbose {
+                eprintln!("[pshare] saved file to {}", out_path.display());
+            }
             println!("saved to {}", out_path.display());
         }
     }
     Ok(())
 }
 
-async fn cmd_delete(args: Vec<String>) -> Result<()> {
+async fn cmd_delete(args: Vec<String>, verbose: bool) -> Result<()> {
     if args.len() != 1 {
         usage();
     }
     let cfg = Config::load()?;
-    client::delete(&cfg, &args[0]).await?;
+    client::delete(&cfg, &args[0], verbose).await?;
     println!("deleted {}", args[0]);
     Ok(())
 }
@@ -216,12 +244,12 @@ fn resolve_out_path(out: &str, default_file_name: &str) -> PathBuf {
     }
 }
 
-async fn cmd_list(args: Vec<String>) -> Result<()> {
+async fn cmd_list(args: Vec<String>, verbose: bool) -> Result<()> {
     if !args.is_empty() {
         usage();
     }
     let cfg = Config::load()?;
-    let items = client::list(&cfg).await?;
+    let items = client::list(&cfg, verbose).await?;
     if items.is_empty() {
         println!("(no public shares)");
         return Ok(());
