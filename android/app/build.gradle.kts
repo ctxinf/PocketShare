@@ -9,7 +9,7 @@ val appVersionName = rootProject.file("../VERSION")
     ?.readText()
     ?.trim()
     ?.takeIf { it.isNotEmpty() }
-    ?: "0.3.0"
+    ?: "0.3.1"
 
 android {
     namespace = "com.app.pshare"
