@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='pocketshare-') as tmp:
     # First-run configuration must be parseable on Windows as well.
     first = subprocess.Popen([server], env=env, stdout=subprocess.DEVNULL)
     try:
-        generated = root / 'pocket-share-server' / 'config.toml'
+        generated = root / 'PocketShare' / 'config.toml'
         for _ in range(100):
             if generated.exists() and generated.stat().st_size:
                 break
