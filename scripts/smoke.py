@@ -60,6 +60,19 @@ with tempfile.TemporaryDirectory(prefix='pocketshare-') as tmp:
         target = root / 'download.bin'
         run('get', file_key, str(target))
         assert target.read_bytes() == source.read_bytes()
+        renamed_key = run('put', str(source), '--name', 'custom.bin')
+        out_dir = root / 'renamed-out'
+        out_dir.mkdir()
+        run('get', renamed_key, str(out_dir))
+        assert (out_dir / 'custom.bin').read_bytes() == source.read_bytes()
+        stdin_key = subprocess.check_output(
+            [cli, 'put', '-n', 'piped.txt'],
+            input='piped payload',
+            env=env,
+            text=True,
+        ).strip()
+        run('get', stdin_key, str(out_dir))
+        assert (out_dir / 'piped.txt').read_text(encoding='utf-8') == 'piped payload'
         assert key in run('list')
         run('delete', key)
         assert key not in run('list')

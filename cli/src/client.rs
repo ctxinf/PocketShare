@@ -145,17 +145,33 @@ pub async fn put_file(
     cfg: &Config,
     key: Option<&str>,
     path: &Path,
+    name_override: Option<&str>,
+    ttl: Option<i64>,
+    public: Option<bool>,
+    verbose: bool,
+) -> Result<String> {
+    let file_name = match name_override {
+        Some(name) => name.to_string(),
+        None => path
+            .file_name()
+            .context("invalid file path")?
+            .to_string_lossy()
+            .to_string(),
+    };
+    let bytes = std::fs::read(path).with_context(|| format!("failed to read {}", path.display()))?;
+    put_file_bytes(cfg, key, &file_name, bytes, ttl, public, verbose).await
+}
+
+pub async fn put_file_bytes(
+    cfg: &Config,
+    key: Option<&str>,
+    file_name: &str,
+    bytes: Vec<u8>,
     ttl: Option<i64>,
     public: Option<bool>,
     verbose: bool,
 ) -> Result<String> {
     let url = put_url(cfg, key, ttl, public);
-    let file_name = path
-        .file_name()
-        .context("invalid file path")?
-        .to_string_lossy()
-        .to_string();
-    let bytes = std::fs::read(path).with_context(|| format!("failed to read {}", path.display()))?;
     let file_len = bytes.len() as u64;
 
     if verbose {
@@ -260,7 +276,7 @@ pub async fn get(cfg: &Config, key: &str, verbose: bool) -> Result<GetResult> {
         let file_name = resp
             .headers()
             .get(reqwest::header::CONTENT_DISPOSITION)
-            .and_then(|v| v.to_str().ok())
+            .and_then(|v| std::str::from_utf8(v.as_bytes()).ok())
             .and_then(extract_filename);
 
         if verbose {
@@ -400,10 +416,75 @@ fn check_status(resp: &reqwest::Response) -> Result<()> {
     anyhow::bail!("server returned {status}");
 }
 
+fn percent_decode(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hi = (bytes[i + 1] as char).to_digit(16)?;
+            let lo = (bytes[i + 2] as char).to_digit(16)?;
+            out.push(((hi << 4) | lo) as u8);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
 fn extract_filename(disposition: &str) -> Option<String> {
-    disposition
-        .split(';')
-        .map(str::trim)
-        .find_map(|part| part.strip_prefix("filename=\"").and_then(|s| s.strip_suffix('"')))
-        .map(str::to_string)
+    let mut fallback: Option<String> = None;
+    for part in disposition.split(';').map(str::trim) {
+        let lower = part.to_ascii_lowercase();
+        if lower.starts_with("filename*=") {
+            let val = part[10..].trim().trim_matches('"');
+            let encoded = if val.len() >= 7 && val[..7].eq_ignore_ascii_case("utf-8''") {
+                &val[7..]
+            } else if let Some((_, rest)) = val.split_once("''") {
+                rest
+            } else {
+                val
+            };
+            if let Some(decoded) = percent_decode(encoded) {
+                if !decoded.is_empty() {
+                    return Some(decoded);
+                }
+            }
+        } else if lower.starts_with("filename=") {
+            let val = part[9..].trim();
+            let unquoted = val
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .unwrap_or(val);
+            if !unquoted.is_empty() {
+                fallback = Some(unquoted.to_string());
+            }
+        }
+    }
+    fallback
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_filename_handles_ascii_utf8_and_rfc5987() {
+        assert_eq!(
+            extract_filename("attachment; filename=\"report.pdf\""),
+            Some("report.pdf".to_string())
+        );
+        assert_eq!(
+            extract_filename("attachment; filename=\"方寸智脑.docx\""),
+            Some("方寸智脑.docx".to_string())
+        );
+        assert_eq!(
+            extract_filename(
+                "attachment; filename=\"fallback.docx\"; filename*=UTF-8''%E6%96%B9%E5%AF%B8%E6%99%BA%E8%84%91.docx"
+            ),
+            Some("方寸智脑.docx".to_string())
+        );
+    }
 }

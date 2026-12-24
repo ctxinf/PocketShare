@@ -38,6 +38,42 @@ fn parse_range(range_header: &str, total_len: u64) -> Option<Result<(u64, u64), 
     Some(Ok((start, end.min(total_len.saturating_sub(1)))))
 }
 
+fn percent_encode_rfc5987(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() * 3);
+    for &b in input.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+fn build_content_disposition(file_name: &str, fallback_stem: &str) -> HeaderValue {
+    let clean: String = file_name
+        .chars()
+        .filter(|c| !c.is_control() && *c != '"' && *c != '\\')
+        .collect();
+    let clean = if clean.is_empty() {
+        fallback_stem.to_string()
+    } else {
+        clean
+    };
+    let disposition = if clean.is_ascii() {
+        format!("attachment; filename=\"{clean}\"")
+    } else {
+        let ascii_fallback: String = clean
+            .chars()
+            .map(|c| if c.is_ascii() { c } else { '_' })
+            .collect();
+        let encoded = percent_encode_rfc5987(&clean);
+        format!("attachment; filename=\"{ascii_fallback}\"; filename*=UTF-8''{encoded}")
+    };
+    HeaderValue::from_str(&disposition)
+        .unwrap_or_else(|_| HeaderValue::from_static("attachment"))
+}
+
 pub async fn serve_share(
     state: &AppState,
     row: &ShareRow,
@@ -57,8 +93,10 @@ pub async fn serve_share(
     let mut builder = Response::builder().header(header::ACCEPT_RANGES, "bytes");
     if row.kind == "file" {
         let file_name = row.raw_file_name.clone().unwrap_or_else(|| share_key.clone());
-        let disposition = format!("attachment; filename=\"{}\"", file_name.replace('"', ""));
-        builder = builder.header(header::CONTENT_DISPOSITION, HeaderValue::from_str(&disposition).unwrap());
+        builder = builder.header(
+            header::CONTENT_DISPOSITION,
+            build_content_disposition(&file_name, share_key),
+        );
     }
     builder = builder.header(header::CONTENT_TYPE, content_type);
 

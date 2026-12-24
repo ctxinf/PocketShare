@@ -199,4 +199,15 @@ object ShareUtils {
         val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
         return sdf.format(java.util.Date(epochSec * 1000L))
     }
+
+    fun validateCustomFileName(name: String): String? {
+        if (name.isEmpty()) return null
+        if (name == "." || name == ".." || name.contains('/') || name.contains('\\') || name.contains('\u0000')) {
+            return "文件名不能包含路径分隔符"
+        }
+        if (name.any { it == '\r' || it == '\n' || it == '"' }) {
+            return "文件名不能包含引号或换行符"
+        }
+        return null
+    }
 }

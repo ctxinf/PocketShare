@@ -23,7 +23,7 @@ fn usage() -> ! {
 
 usage:
   pshare login <api_key> [--server <url>]
-  pshare put [<share_key>] [<file_path>|<text>] [--ttl <secs>] [--private] [-v]
+  pshare put [<share_key>] [<file_path>|<text>] [--name <file_name>] [--ttl <secs>] [--private] [-v]
   pshare get <share_key> [<out_path>] [-v]
   pshare get <share_key> --link [-v]
   pshare delete <share_key> [-v]
@@ -41,7 +41,7 @@ fn print_help() {
 
 usage:
   pshare login <api_key> [--server <url>]   save server url + api_key
-  pshare put [<share_key>] [<file_path>|<text>] [--ttl <secs>] [--private] [-v]
+  pshare put [<share_key>] [<file_path>|<text>] [--name <file_name>] [--ttl <secs>] [--private] [-v]
   pshare get <share_key> [<out_path>] [-v]
   pshare get <share_key> --link [-v]        mint a temporary token download link (no api_key needed to use it)
   pshare delete <share_key> [-v]
@@ -50,6 +50,7 @@ usage:
   pshare help | -h | --help                 print this help
 
 options:
+  -n, --name <file_name>                    specify uploaded file name (for put; treats text/stdin as a file)
   -v, --verbose                             print connection steps, progress & inspect info to stderr (pipe-safe)
 
 config file: {}",
@@ -128,8 +129,41 @@ fn take_flag(args: &mut Vec<String>, flag: &str) -> bool {
     }
 }
 
+fn take_flag_value_strict(args: &mut Vec<String>, flags: &[&str]) -> Result<Option<String>> {
+    if let Some(pos) = args.iter().position(|a| flags.iter().any(|f| a == f)) {
+        let flag = args.remove(pos);
+        if pos >= args.len() {
+            bail!("{flag} requires a value");
+        }
+        return Ok(Some(args.remove(pos)));
+    }
+    Ok(None)
+}
+
+fn validate_file_name(name: &str) -> Result<()> {
+    if name.is_empty() {
+        bail!("--name must not be empty");
+    }
+    if name == "."
+        || name == ".."
+        || name.contains('/')
+        || name.contains('\\')
+        || name.contains('\0')
+    {
+        bail!("--name must be a plain file name without path separators");
+    }
+    if name.chars().any(|c| c == '\r' || c == '\n' || c == '"') {
+        bail!("--name must not contain quotes or line breaks");
+    }
+    Ok(())
+}
+
 async fn cmd_put(mut args: Vec<String>, verbose: bool) -> Result<()> {
     let cfg = Config::load()?;
+    let file_name = take_flag_value_strict(&mut args, &["--name", "-n"])?;
+    if let Some(ref name) = file_name {
+        validate_file_name(name)?;
+    }
     let ttl: Option<i64> = take_flag_value(&mut args, "--ttl")
         .map(|v| v.parse().context("--ttl must be a number of seconds"))
         .transpose()?;
@@ -151,10 +185,33 @@ async fn cmd_put(mut args: Vec<String>, verbose: bool) -> Result<()> {
 
     let share_key = match content_arg {
         Some(content) if Path::new(&content).is_file() => {
-            client::put_file(&cfg, key.as_deref(), Path::new(&content), ttl, public, verbose).await?
+            client::put_file(
+                &cfg,
+                key.as_deref(),
+                Path::new(&content),
+                file_name.as_deref(),
+                ttl,
+                public,
+                verbose,
+            )
+            .await?
         }
         Some(text) => {
-            client::put_content(&cfg, key.as_deref(), text.as_bytes(), ttl, public, verbose).await?
+            if let Some(name) = file_name {
+                client::put_file_bytes(
+                    &cfg,
+                    key.as_deref(),
+                    &name,
+                    text.into_bytes(),
+                    ttl,
+                    public,
+                    verbose,
+                )
+                .await?
+            } else {
+                client::put_content(&cfg, key.as_deref(), text.as_bytes(), ttl, public, verbose)
+                    .await?
+            }
         }
         None => {
             let mut buf = Vec::new();
@@ -164,7 +221,12 @@ async fn cmd_put(mut args: Vec<String>, verbose: bool) -> Result<()> {
             if buf.is_empty() {
                 bail!("no content provided: pass a file path, text, or pipe data via stdin");
             }
-            client::put_content(&cfg, key.as_deref(), &buf, ttl, public, verbose).await?
+            if let Some(name) = file_name {
+                client::put_file_bytes(&cfg, key.as_deref(), &name, buf, ttl, public, verbose)
+                    .await?
+            } else {
+                client::put_content(&cfg, key.as_deref(), &buf, ttl, public, verbose).await?
+            }
         }
     };
 
@@ -262,4 +324,45 @@ async fn cmd_list(args: Vec<String>, verbose: bool) -> Result<()> {
         );
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn take_flag_value_strict_parses_long_and_short() {
+        let mut args = vec!["foo.bin".into(), "--name".into(), "bar.bin".into()];
+        assert_eq!(
+            take_flag_value_strict(&mut args, &["--name", "-n"]).unwrap(),
+            Some("bar.bin".to_string())
+        );
+        assert_eq!(args, vec!["foo.bin"]);
+
+        let mut args = vec!["-n".into(), "baz.txt".into(), "hello".into()];
+        assert_eq!(
+            take_flag_value_strict(&mut args, &["--name", "-n"]).unwrap(),
+            Some("baz.txt".to_string())
+        );
+        assert_eq!(args, vec!["hello"]);
+    }
+
+    #[test]
+    fn take_flag_value_strict_errors_when_missing_value() {
+        let mut args = vec!["foo.bin".into(), "--name".into()];
+        assert!(take_flag_value_strict(&mut args, &["--name", "-n"]).is_err());
+    }
+
+    #[test]
+    fn validate_file_name_accepts_plain_names_and_rejects_unsafe() {
+        assert!(validate_file_name("report.pdf").is_ok());
+        assert!(validate_file_name("backup-2026.tar.gz").is_ok());
+        assert!(validate_file_name("").is_err());
+        assert!(validate_file_name(".").is_err());
+        assert!(validate_file_name("..").is_err());
+        assert!(validate_file_name("a/b.txt").is_err());
+        assert!(validate_file_name("a\\b.txt").is_err());
+        assert!(validate_file_name("bad\"name.txt").is_err());
+        assert!(validate_file_name("bad\nname.txt").is_err());
+    }
 }

@@ -206,7 +206,8 @@ install -m 755 cli/target/release/pshare ~/.local/bin/
 pshare login <API_KEY> --server https://share.example.com
 pshare put 'hello'
 pshare put ./photo.png
-cat notes.txt | pshare put
+pshare put ./photo.png --name avatar.png
+cat notes.txt | pshare put --name notes.txt
 pshare get <分享码>
 pshare get <分享码> --link
 pshare list

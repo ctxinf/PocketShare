@@ -1191,7 +1191,7 @@
 
       <!-- Options (Accordion) -->
       <button class="options-toggle" id="optionsToggle" type="button">
-        <span><span data-i18n="高级选项 (自定义 key / 有效期 / 隐私)">高级选项 (自定义 key / 有效期 / 隐私)</span></span>
+        <span><span data-i18n="高级选项 (自定义 key / 文件名 / 有效期 / 隐私)">高级选项 (自定义 key / 文件名 / 有效期 / 隐私)</span></span>
         <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </button>
 
@@ -1202,6 +1202,14 @@
             <span class="label-hint"><span data-i18n="留空自动生成">留空自动生成</span></span>
           </label>
           <input type="text" id="putKey" placeholder="例如: 123 或 my-doc" data-i18n-placeholder="例如: 123 或 my-doc" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="putFileName">
+            <span><span data-i18n="自定义文件名">自定义文件名</span></span>
+            <span class="label-hint"><span data-i18n="留空使用原名，文本填写后按文件上传">留空使用原名，文本填写后按文件上传</span></span>
+          </label>
+          <input type="text" id="putFileName" placeholder="例如: report.pdf 或 notes.txt" data-i18n-placeholder="例如: report.pdf 或 notes.txt" autocomplete="off">
         </div>
 
         <div class="form-group">
@@ -1321,10 +1329,14 @@
     "点击选择文件 或 拖拽文件到此处": ["Click to choose or drop a file here", "點擊選擇檔案或拖曳至此", "クリックして選択、またはここにドロップ", "클릭하여 선택하거나 여기에 끌어놓으세요", "Cliquez ou déposez un fichier ici", "Klicken oder Datei hier ablegen", "Haz clic o arrastra un archivo aquí"],
     "支持任意格式文件上传": ["Any file format supported", "支援任意格式檔案上傳", "すべての形式に対応", "모든 파일 형식 지원", "Tous les formats acceptés", "Alle Dateiformate unterstützt", "Se admite cualquier formato"],
     "移除选中的文件": ["Remove selected file", "移除選取的檔案", "選択したファイルを削除", "선택한 파일 제거", "Retirer le fichier", "Datei entfernen", "Quitar archivo"],
-    "高级选项 (自定义 key / 有效期 / 隐私)": ["Advanced options (key / expiry / privacy)", "進階選項 (自訂 key / 有效期 / 隱私)", "詳細設定 (キー / 有効期限 / プライバシー)", "고급 옵션 (키 / 만료 / 공개 여부)", "Options avancées (clé / expiration / confidentialité)", "Erweiterte Optionen (Schlüssel / Ablauf / Privatsphäre)", "Opciones avanzadas (clave / caducidad / privacidad)"],
+    "高级选项 (自定义 key / 文件名 / 有效期 / 隐私)": ["Advanced options (key / filename / expiry / privacy)", "進階選項 (自訂 key / 檔名 / 有效期 / 隱私)", "詳細設定 (キー / ファイル名 / 有効期限 / プライバシー)", "고급 옵션 (키 / 파일명 / 만료 / 공개 여부)", "Options avancées (clé / nom / expiration / confidentialité)", "Erweiterte Optionen (Schlüssel / Dateiname / Ablauf / Privatsphäre)", "Opciones avanzadas (clave / nombre / caducidad / privacidad)"],
     "自定义 Share Key": ["Custom Share Key", "自訂 Share Key", "カスタム Share Key", "사용자 지정 Share Key", "Share Key personnalisée", "Eigener Share Key", "Share Key personalizada"],
     "留空自动生成": ["Leave blank to generate", "留空自動產生", "空欄で自動生成", "비워두면 자동 생성", "Vide pour générer", "Leer lassen für automatische Vergabe", "Deja vacío para generar"],
     "例如: 123 或 my-doc": ["e.g. 123 or my-doc", "例如：123 或 my-doc", "例: 123 または my-doc", "예: 123 또는 my-doc", "Ex. : 123 ou my-doc", "Z. B. 123 oder my-doc", "Ej.: 123 o my-doc"],
+    "自定义文件名": ["Custom file name", "自訂檔案名稱", "カスタムファイル名", "사용자 지정 파일 이름", "Nom de fichier personnalisé", "Eigener Dateiname", "Nombre de archivo personalizado"],
+    "留空使用原名，文本填写后按文件上传": ["Optional; text uploads as a file when set", "留空使用原名，文字填寫後以檔案上傳", "空欄で元の名前、テキスト指定時はファイル送信", "비워두면 원래 이름, 텍스트는 파일로 업로드", "Facultatif ; envoie le texte en fichier si défini", "Optional; Text wird bei Angabe als Datei hochgeladen", "Opcional; el texto se sube como archivo si se indica"],
+    "例如: report.pdf 或 notes.txt": ["e.g. report.pdf or notes.txt", "例如：report.pdf 或 notes.txt", "例: report.pdf または notes.txt", "예: report.pdf 또는 notes.txt", "Ex. : report.pdf ou notes.txt", "Z. B. report.pdf oder notes.txt", "Ej.: report.pdf o notes.txt"],
+    "文件名不能包含路径分隔符、引号或换行符": ["File name cannot contain path separators, quotes, or line breaks", "檔案名稱不能包含路徑分隔符號、引號或換行符號", "ファイル名にパス区切り文字、引用符、改行は使えません", "파일 이름에 경로 구분자, 따옴표, 줄바꿈을 포함할 수 없습니다", "Le nom de fichier ne peut pas contenir de séparateurs, guillemets ou retours à la ligne", "Dateiname darf keine Pfadtrennzeichen, Anführungszeichen oder Zeilenumbrüche enthalten", "El nombre de archivo no puede contener separadores, comillas ni saltos de línea"],
     "有效期 (秒)": ["Expiry (seconds)", "有效期 (秒)", "有効期限 (秒)", "유효 기간 (초)", "Expiration (secondes)", "Gültigkeit (Sekunden)", "Caducidad (segundos)"],
     "默认 3600 秒 (1小时)": ["Default: 3600 seconds (1 hour)", "預設 3600 秒 (1小時)", "既定: 3600 秒 (1時間)", "기본값: 3600초 (1시간)", "Par défaut : 3600 s (1 h)", "Standard: 3600 Sekunden (1 Stunde)", "Por defecto: 3600 segundos (1 hora)"],
     "不公开分享": ["Private share", "不公開分享", "非公開で共有", "비공개 공유", "Partage privé", "Privat teilen", "Compartir en privado"],
@@ -1848,10 +1860,17 @@
       atEnd ? t("等待服务器处理...") : pct.toFixed(0) + "%";
   }
 
+  function validateCustomFileName(name) {
+    if (!name) return true;
+    if (name === "." || name === ".." || /[\/\\\0\r\n"]/.test(name)) return false;
+    return true;
+  }
+
   putBtn.addEventListener("click", async function () {
     hideTopNotification();
 
     const text = document.getElementById("putText").value.trim();
+    const customFileName = document.getElementById("putFileName").value.trim();
 
     if (currentPutType === "text" && !text) {
       showTopNotification("error", t("提示"), t("请输入要分享的文本内容"));
@@ -1859,6 +1878,10 @@
     }
     if (currentPutType === "file" && !selectedFile) {
       showTopNotification("error", t("提示"), t("请选择要分享的文件"));
+      return;
+    }
+    if (customFileName && !validateCustomFileName(customFileName)) {
+      showTopNotification("error", t("提示"), t("文件名不能包含路径分隔符、引号或换行符"));
       return;
     }
 
@@ -1879,9 +1902,17 @@
       if (currentPutType === "file") {
         // Rebuilt per attempt: a FormData that has already been sent cannot
         // be safely reused for a retry.
+        const uploadName = customFileName || selectedFile.name;
         makeBody = function () {
           const form = new FormData();
-          form.append("file", selectedFile, selectedFile.name);
+          form.append("file", selectedFile, uploadName);
+          return form;
+        };
+        headers = apiHeaders();
+      } else if (customFileName) {
+        makeBody = function () {
+          const form = new FormData();
+          form.append("file", new Blob([text], { type: "text/plain; charset=utf-8" }), customFileName);
           return form;
         };
         headers = apiHeaders();
@@ -1939,6 +1970,7 @@
       document.getElementById("putText").value = "";
       setFile(null);
       document.getElementById("putKey").value = "";
+      document.getElementById("putFileName").value = "";
 
     } catch (e) {
       showTopNotification("error", t("分享失败"), t("错误信息: ") + e.message);
@@ -1951,8 +1983,15 @@
   // ---------- GET (接收) ----------
   function filenameFromDisposition(disposition) {
     if (!disposition) return null;
-    const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
-    return m ? decodeURIComponent(m[1]) : null;
+    const star = /filename\*\s*=\s*(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    if (star) {
+      try { return decodeURIComponent(star[1].trim()); } catch (_) { return star[1].trim(); }
+    }
+    const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(disposition);
+    if (plain) {
+      try { return decodeURIComponent(plain[1].trim()); } catch (_) { return plain[1].trim(); }
+    }
+    return null;
   }
 
   const getBtn = document.getElementById("getBtn");

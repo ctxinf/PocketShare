@@ -101,6 +101,7 @@ class ShareApiClient {
     suspend fun putText(
         settings: SettingsState,
         text: String,
+        fileName: String? = null,
         customKey: String? = null,
         ttlSecs: Long? = null,
         isPublic: Boolean = true,
@@ -113,7 +114,7 @@ class ShareApiClient {
         val bytes = text.toByteArray(Charsets.UTF_8)
         onProgress(0L, bytes.size.toLong())
 
-        val body = object : RequestBody() {
+        val textBody = object : RequestBody() {
             override fun contentType(): MediaType = "text/plain; charset=utf-8".toMediaType()
             override fun contentLength(): Long = bytes.size.toLong()
             override fun writeTo(sink: BufferedSink) {
@@ -122,10 +123,20 @@ class ShareApiClient {
             }
         }
 
+        val uploadName = fileName?.trim()?.takeIf { it.isNotEmpty() }
+        val requestBody: RequestBody = if (uploadName != null) {
+            MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("file", uploadName, textBody)
+                .build()
+        } else {
+            textBody
+        }
+
         val req = Request.Builder()
             .url(url)
             .header("X-API-Key", apiKey)
-            .post(body)
+            .post(requestBody)
             .build()
 
         client.newCall(req).execute().use { resp ->
@@ -355,9 +366,16 @@ class ShareApiClient {
 
     private fun parseFilenameFromDisposition(disposition: String?): String? {
         if (disposition.isNullOrBlank()) return null
-        val regex = Regex("""filename\*?=(?:UTF-8'')?"?([^";]+)"?""", RegexOption.IGNORE_CASE)
-        val match = regex.find(disposition) ?: return null
-        val raw = match.groupValues.getOrNull(1)?.trim() ?: return null
+        val starRegex = Regex("""filename\*\s*=\s*(?:UTF-8'')?"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+        starRegex.find(disposition)?.groupValues?.getOrNull(1)?.trim()?.let { raw ->
+            return try {
+                URLDecoder.decode(raw, "UTF-8")
+            } catch (_: Exception) {
+                raw
+            }
+        }
+        val plainRegex = Regex("""filename\s*=\s*"?([^";]+)"?""", RegexOption.IGNORE_CASE)
+        val raw = plainRegex.find(disposition)?.groupValues?.getOrNull(1)?.trim() ?: return null
         return try {
             URLDecoder.decode(raw, "UTF-8")
         } catch (_: Exception) {

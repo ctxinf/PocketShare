@@ -261,6 +261,7 @@ private fun SendTab(
 
     var showAdvanced by remember { mutableStateOf(false) }
     var customKey by remember { mutableStateOf("") }
+    var customFileName by remember { mutableStateOf("") }
     var ttlInput by remember { mutableStateOf(settings.defaultTtlSecs.toString()) }
     var isPrivate by remember { mutableStateOf(false) }
 
@@ -563,7 +564,7 @@ private fun SendTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "高级选项 (自定义 Key / 有效期 / 隐私)",
+                        "高级选项 (自定义 Key / 文件名 / 有效期 / 隐私)",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -580,6 +581,14 @@ private fun SendTab(
                             value = customKey,
                             onValueChange = { customKey = it },
                             label = { Text("自定义 Share Key (留空自动生成)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = customFileName,
+                            onValueChange = { customFileName = it },
+                            label = { Text("自定义文件名 (可选，文本填写后按文件上传)") },
+                            placeholder = { Text("例如: report.pdf 或 notes.txt") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -645,6 +654,12 @@ private fun SendTab(
                             errorMessage = "请选择要分享的文件"
                             return@Button
                         }
+                        val trimmedFileName = customFileName.trim()
+                        val fileNameErr = ShareUtils.validateCustomFileName(trimmedFileName)
+                        if (fileNameErr != null) {
+                            errorMessage = fileNameErr
+                            return@Button
+                        }
 
                         isUploading = true
                         uploadProgress = 0f
@@ -656,6 +671,7 @@ private fun SendTab(
                                     apiClient.putText(
                                         settings = settings,
                                         text = textContent,
+                                        fileName = trimmedFileName.takeIf { it.isNotEmpty() },
                                         customKey = customKey.takeIf { it.isNotBlank() },
                                         ttlSecs = ttl,
                                         isPublic = !isPrivate,
@@ -670,7 +686,7 @@ private fun SendTab(
                                         context = context,
                                         settings = settings,
                                         uri = f.uri,
-                                        fileName = f.name,
+                                        fileName = trimmedFileName.ifEmpty { f.name },
                                         sizeBytes = f.sizeBytes,
                                         mimeType = f.mimeType,
                                         customKey = customKey.takeIf { it.isNotBlank() },
@@ -693,6 +709,7 @@ private fun SendTab(
                                 textContent = ""
                                 pickedFile = null
                                 customKey = ""
+                                customFileName = ""
                                 if (settings.autoCopyShareKey) {
                                     ShareUtils.copyToClipboard(context, "Share Key", key)
                                     onNotify("分享成功，Key 已自动复制: $key")

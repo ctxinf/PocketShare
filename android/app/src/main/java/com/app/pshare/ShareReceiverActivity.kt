@@ -192,6 +192,7 @@ private fun ShareOverlaySheet(
     }
     var showAdvanced by remember { mutableStateOf(false) }
     var customKey by remember { mutableStateOf("") }
+    var customFileName by remember { mutableStateOf("") }
     var ttlInput by remember { mutableStateOf(settings.defaultTtlSecs.toString()) }
     var isPrivate by remember { mutableStateOf(false) }
 
@@ -204,6 +205,12 @@ private fun ShareOverlaySheet(
     fun startUpload() {
         if (!settings.isConfigured) {
             errorMessage = "请先配置服务器地址和 API Key"
+            return
+        }
+        val trimmedFileName = customFileName.trim()
+        val fileNameErr = ShareUtils.validateCustomFileName(trimmedFileName)
+        if (fileNameErr != null) {
+            errorMessage = fileNameErr
             return
         }
         isUploading = true
@@ -221,6 +228,7 @@ private fun ShareOverlaySheet(
                         val key = apiClient.putText(
                             settings = settings,
                             text = content,
+                            fileName = trimmedFileName.takeIf { it.isNotEmpty() },
                             customKey = customKey.takeIf { it.isNotBlank() },
                             ttlSecs = ttl,
                             isPublic = !isPrivate,
@@ -237,11 +245,12 @@ private fun ShareOverlaySheet(
                         val totalCount = payload.files.size
                         payload.files.forEachIndexed { idx, file ->
                             val keyForFile = if (totalCount == 1) customKey.takeIf { it.isNotBlank() } else null
+                            val nameForFile = if (totalCount == 1) trimmedFileName.ifEmpty { file.name } else file.name
                             val key = apiClient.putFile(
                                 context = context,
                                 settings = settings,
                                 uri = file.uri,
-                                fileName = file.name,
+                                fileName = nameForFile,
                                 sizeBytes = file.sizeBytes,
                                 mimeType = file.mimeType,
                                 customKey = keyForFile,
@@ -251,7 +260,7 @@ private fun ShareOverlaySheet(
                                     val fileFrac = if (total > 0) (sent.toFloat() / total).coerceIn(0f, 1f) else 0.5f
                                     progress = ((idx + fileFrac) / totalCount).coerceIn(0f, 1f)
                                     statusText = if (totalCount > 1) {
-                                        "(${idx + 1}/$totalCount) ${file.name}"
+                                        "(${idx + 1}/$totalCount) $nameForFile"
                                     } else if (total > 0) {
                                         "${ShareUtils.formatBytes(sent)} / ${ShareUtils.formatBytes(total)}"
                                     } else {
@@ -527,6 +536,14 @@ private fun ShareOverlaySheet(
                                     value = customKey,
                                     onValueChange = { customKey = it },
                                     label = { Text("自定义 Share Key (可选)") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = customFileName,
+                                    onValueChange = { customFileName = it },
+                                    label = { Text("自定义文件名 (可选，文本填写后按文件上传)") },
+                                    placeholder = { Text("例如: report.pdf 或 notes.txt") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )

@@ -206,7 +206,8 @@ Private shares are accessible by code and hidden from the list.
 pshare login <API_KEY> --server https://share.example.com
 pshare put 'hello'
 pshare put ./photo.png
-cat notes.txt | pshare put
+pshare put ./photo.png --name avatar.png
+cat notes.txt | pshare put --name notes.txt
 pshare get <CODE>
 pshare get <CODE> --link
 pshare list
