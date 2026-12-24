@@ -1641,7 +1641,7 @@ fun SettingsDialog(
                     value = serverUrl,
                     onValueChange = { serverUrl = it },
                     label = { Text("服务器地址") },
-                    placeholder = { Text("http://192.168.1.10:3000") },
+                    placeholder = { Text("https://share.example.com") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

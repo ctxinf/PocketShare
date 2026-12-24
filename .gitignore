@@ -8,7 +8,7 @@ server/data/
 !android/app/src/main/java/com/app/pshare/data/
 !android/app/src/main/java/com/app/pshare/data/**
 
-# Local dev config (see DEV_TESTING.md)
+# Local dev config
 dev-config.toml
 
 # OS / Editor files
