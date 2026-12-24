@@ -8,6 +8,7 @@
 - 纯 HTTP 协议，简单 C/S 架构，交互简单、兼容性强。
 - Web 客户端： 简单、多端适用，适配移动端，支持 PWA。
 - CLI 客户端： 在终端内直接分享和下载文件, 也方便 Agent 直接操作。
+- Android 客户端：原生应用，可从系统分享菜单直接分享到 PocketShare，也可把内容转发到其他应用。
 - Rust 开发，资源占用低：服务端 **5.1 MB**，CLI **4.1 MB**；服务空闲内存占用约 **7 MiB**。
 - 使用简单：无登录注册、无用户管理，仅 API Key 鉴权。
 - 其他细节: sqlite存储数据, 文件系统存储文件, 自动清理, 自动过期.
@@ -22,6 +23,7 @@
     - [2.2 直接下载安装](#22-直接下载安装)
     - [2.3 本地安装](#23-本地安装)
   - [3. CLI 安装](#3-cli-安装)
+  - [4. Android 安装](#4-android-安装)
 - [2. 使用](#2-使用)
 - [3. 对比](#3-对比)
 
@@ -162,6 +164,15 @@ pshare login <API_KEY> --server https://share.example.com
 cargo build --release --locked --manifest-path cli/Cargo.toml
 install -m 755 cli/target/release/pshare ~/.local/bin/
 ```
+
+</details>
+
+<details id="4-android-安装">
+<summary>4. Android 安装</summary>
+
+从 [Releases](https://github.com/ctxinf/PocketShare/releases/latest) 下载 APK 安装，填入服务器地址和 API Key。在其他应用中选择「分享 → PocketShare」即可上传；接收页可按分享码获取内容、查看分享列表，或把内容转发到其他应用。
+
+![Android 客户端：分享与接收](docs/screenshots/06-android.png)
 
 </details>
 

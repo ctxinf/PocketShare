@@ -8,6 +8,7 @@
 - Plain HTTP with a simple C/S architecture, straightforward interactions and broad compatibility.
 - Web client: simple, works across devices, with mobile layouts and PWA support.
 - CLI client: share and download files directly from the terminal, with easy access for agents too.
+- Android client: a native app; share into PocketShare from the system share sheet, or forward shares to other apps.
 - Built with Rust, with low resource usage: server **5.1 MB**, CLI **4.1 MB**, idle server memory approximately **7 MiB**.
 - Simple to use: API Key authentication only, with no accounts or user management.
 - Other details: SQLite for data, filesystem storage for files, automatic cleanup and expiration.
@@ -22,6 +23,7 @@
     - [2.2 Download directly](#22-download-directly)
     - [2.3 Local installation](#23-local-installation)
   - [3. CLI installation](#3-cli-installation)
+  - [4. Android installation](#4-android-installation)
 - [2. Usage](#2-usage)
 - [3. Comparison](#3-comparison)
 
@@ -162,6 +164,15 @@ Alternatively, download `bin/pshare` (`bin/pshare.exe` on Windows) from [Release
 cargo build --release --locked --manifest-path cli/Cargo.toml
 install -m 755 cli/target/release/pshare ~/.local/bin/
 ```
+
+</details>
+
+<details id="4-android-installation">
+<summary>4. Android installation</summary>
+
+Download the APK from [Releases](https://github.com/ctxinf/PocketShare/releases/latest), install it, and enter your server address and API Key. Use "Share → PocketShare" in other apps to upload; the Receive tab fetches by share code, lists shares, and forwards content to other apps.
+
+![Android client: share and receive](docs/screenshots/06-android.png)
 
 </details>
 
