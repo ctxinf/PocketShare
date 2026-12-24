@@ -1,6 +1,6 @@
 {
-  "name": "pshare",
-  "short_name": "pshare",
+  "name": "PocketShare",
+  "short_name": "PocketShare",
   "description": "文本 / 文件 / 剪贴板 快速共享",
   "lang": "zh-CN",
   "start_url": "__POCKETSHARE_PATH_PREFIX__/",

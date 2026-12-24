@@ -35,8 +35,8 @@ cd PocketShare-<版本号>
 
 1. 把 `pocket-share-server` 和 `pshare` 装到 `~/.local/bin/`
 2. 写 systemd `--user` unit 并 `enable --now`
-3. server 首次启动时生成配置文件 `~/.config/pocket-share-server/config.toml`(带注释的默认值)
-4. 按配置建数据目录(默认 `~/.local/share/pocket-share-server`,存 sqlite db + 文件 + api_key)
+3. server 首次启动时生成配置文件 `~/.config/PocketShare/config.toml`(带注释的默认值)
+4. 按配置建数据目录(默认 `~/.local/share/PocketShare`,存 sqlite db + 文件 + api_key)
 5. 打印出配置文件路径和 api_key(登录 CLI / Web 都要用)
 
 也可以不解压,直接对着 zip 跑:
@@ -56,7 +56,7 @@ loginctl enable-linger $USER
 所有运行时配置都在一个 TOML 文件里,默认路径:
 
 ```
-~/.config/pocket-share-server/config.toml
+~/.config/PocketShare/config.toml
 ```
 
 (遵循 `XDG_CONFIG_HOME`;首次启动 server 时自动生成,带完整注释。)
@@ -64,7 +64,7 @@ loginctl enable-linger $USER
 **改配置的流程:编辑这个文件 → 重启服务。**
 
 ```bash
-$EDITOR ~/.config/pocket-share-server/config.toml
+$EDITOR ~/.config/PocketShare/config.toml
 systemctl --user restart pocket-share-server
 ```
 
@@ -76,7 +76,7 @@ systemctl --user restart pocket-share-server
 listen_addr = "127.0.0.1:3000"
 
 # 数据目录:sqlite 数据库、上传的文件、api_key 都放在这里。
-data_dir = "/home/<user>/.local/share/pocket-share-server"
+data_dir = "/home/<user>/.local/share/PocketShare"
 
 # 路径前缀。留空表示挂在域名根路径下,详见下一节。
 path_prefix = ""
@@ -156,8 +156,8 @@ pshare delete <share_key>
 pshare help                 # 会打印配置文件所在路径
 ```
 
-CLI 配置(server_url + api_key)保存在 `~/.config/pshare/config.json`
-(或 `$XDG_CONFIG_HOME/pshare/config.json`)。
+CLI 配置(server_url + api_key)保存在 `~/.config/PocketShare/config.json`
+(或 `$XDG_CONFIG_HOME/PocketShare/config.json`)。
 
 如果 `~/.local/bin` 不在 `PATH` 里,在 `~/.bashrc` / `~/.zshrc` 里加:
 
@@ -190,8 +190,8 @@ systemctl --user disable --now pocket-share-server # 卸载服务(不删二进�
 systemctl --user disable --now pocket-share-server
 rm ~/.config/systemd/user/pocket-share-server.service
 rm ~/.local/bin/pocket-share-server ~/.local/bin/pshare
-rm ~/.config/pocket-share-server/config.toml
-rm -rf ~/.local/share/pocket-share-server   # 会删除所有已分享的数据,谨慎操作
+rm ~/.config/PocketShare/config.toml
+rm -rf ~/.local/share/PocketShare   # 会删除所有已分享的数据,谨慎操作
 ```
 
 ## 七、安全提醒

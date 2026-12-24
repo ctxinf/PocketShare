@@ -57,15 +57,23 @@ fn config_home() -> PathBuf {
 }
 
 fn default_config_path() -> PathBuf {
-    config_home().join("pocket-share-server/config.toml")
+    let path = config_home().join("PocketShare/config.toml");
+    if !path.exists() {
+        // Keep using a config created by older versions.
+        let legacy = config_home().join("pocket-share-server/config.toml");
+        if legacy.exists() {
+            return legacy;
+        }
+    }
+    path
 }
 
 fn default_data_dir() -> PathBuf {
     std::env::var_os("LOCALAPPDATA")
-        .map(|h| PathBuf::from(h).join("pocket-share-server"))
+        .map(|h| PathBuf::from(h).join("PocketShare"))
         .or_else(|| {
             std::env::var_os("HOME")
-                .map(|h| PathBuf::from(h).join(".local/share/pocket-share-server"))
+                .map(|h| PathBuf::from(h).join(".local/share/PocketShare"))
         })
         .unwrap_or_else(|| PathBuf::from("./data"))
 }
@@ -178,7 +186,7 @@ mod tests {
     #[test]
     fn generated_config_round_trips_windows_paths() {
         let settings = Settings {
-            data_dir: PathBuf::from(r"C:\Users\test\AppData\Local\pocket-share-server"),
+            data_dir: PathBuf::from(r"C:\Users\test\AppData\Local\PocketShare"),
             ..Settings::default()
         };
         let parsed: Settings = toml::from_str(&config_template(&settings)).unwrap();

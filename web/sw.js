@@ -17,7 +17,7 @@ const PREFIX = (function () {
 })();
 
 // Bumping this drops every previously cached shell copy on activate.
-const CACHE = "pocketshare-shell-v2";
+const CACHE = "pocketshare-shell-v3";
 
 const SHELL_URL = PREFIX + "/";
 const PRECACHE = [SHELL_URL, PREFIX + "/manifest.webmanifest", PREFIX + "/icon.svg"];

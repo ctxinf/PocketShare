@@ -18,7 +18,12 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 INSTALL_BIN_DIR="${INSTALL_BIN_DIR:-$HOME/.local/bin}"
-CONFIG_FILE="${POCKETSHARE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/pocket-share-server/config.toml}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONFIG_FILE="${POCKETSHARE_CONFIG:-$CONFIG_HOME/PocketShare/config.toml}"
+# Keep using a config created by older versions.
+if [ -z "${POCKETSHARE_CONFIG:-}" ] && [ ! -f "$CONFIG_FILE" ] && [ -f "$CONFIG_HOME/pocket-share-server/config.toml" ]; then
+  CONFIG_FILE="$CONFIG_HOME/pocket-share-server/config.toml"
+fi
 
 ZIP_FILE="${1:-}"
 
@@ -105,7 +110,7 @@ read_conf() {
   sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"\(.*\)\".*/\1/p" "$CONFIG_FILE" 2>/dev/null | tail -n1
 }
 DATA_DIR=$(read_conf data_dir)
-DATA_DIR="${DATA_DIR:-$HOME/.local/share/pocket-share-server}"
+DATA_DIR="${DATA_DIR:-$HOME/.local/share/PocketShare}"
 LISTEN_ADDR=$(read_conf listen_addr)
 LISTEN_ADDR="${LISTEN_ADDR:-127.0.0.1:3000}"
 PATH_PREFIX=$(read_conf path_prefix)

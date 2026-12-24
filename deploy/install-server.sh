@@ -30,8 +30,8 @@ install -m 755 "$work_dir/bin/pocket-share-server" "$INSTALL_BIN_DIR/.pocket-sha
 mv -f "$INSTALL_BIN_DIR/.pocket-share-server.new" "$INSTALL_BIN_DIR/pocket-share-server"
 # Keep the Linux service installer available without starting a service automatically.
 if [ "$platform" = unknown-linux-gnu ]; then
-  mkdir -p "$INSTALL_BIN_DIR/pocketshare-systemd/bin"
-  cp "$work_dir/deploy.sh" "$INSTALL_BIN_DIR/pocketshare-systemd/deploy.sh"
-  cp "$work_dir/bin/pocket-share-server" "$INSTALL_BIN_DIR/pocketshare-systemd/bin/"
+  mkdir -p "$INSTALL_BIN_DIR/PocketShare-systemd/bin"
+  cp "$work_dir/deploy.sh" "$INSTALL_BIN_DIR/PocketShare-systemd/deploy.sh"
+  cp "$work_dir/bin/pocket-share-server" "$INSTALL_BIN_DIR/PocketShare-systemd/bin/"
 fi
-printf 'Installed to %s. Add it to PATH.\nRun pocket-share-server to start; on Linux: bash %s/pocketshare-systemd/deploy.sh\n' "$INSTALL_BIN_DIR" "$INSTALL_BIN_DIR"
+printf 'Installed to %s. Add it to PATH.\nRun pocket-share-server to start; on Linux: bash %s/PocketShare-systemd/deploy.sh\n' "$INSTALL_BIN_DIR" "$INSTALL_BIN_DIR"

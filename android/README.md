@@ -1,4 +1,4 @@
-# Android Client (`com.app.pshare`)
+# PocketShare Android Client
 
 Native Kotlin + Jetpack Compose client for bidirectional sharing:
 

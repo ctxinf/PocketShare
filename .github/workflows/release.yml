@@ -120,3 +120,30 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes
           gh release upload "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --clobber
+  homebrew:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Update Homebrew tap formula
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::notice::No HOMEBREW_TAP_TOKEN secret; skipping Homebrew tap update"
+            exit 0
+          fi
+          python3 scripts/update-homebrew-formula.py "$GITHUB_REF_NAME" artifacts pshare.rb
+          git clone --depth 1 "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/ctxinf/homebrew-tap.git" tap
+          cp pshare.rb tap/Formula/pshare.rb
+          cd tap
+          git config user.name ctxinf
+          git config user.email '136044792+ctxinf@users.noreply.github.com'
+          git add Formula/pshare.rb
+          git diff --cached --quiet || git commit -m "pshare ${GITHUB_REF_NAME}"
+          git push

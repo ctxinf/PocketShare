@@ -52,7 +52,7 @@ services:
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
-      - ./config.toml:/etc/pocketshare/config.toml:ro
+      - ./config.toml:/etc/PocketShare/config.toml:ro
       - pocketshare-data:/data
     restart: unless-stopped
 volumes:
@@ -66,7 +66,7 @@ docker compose exec pocketshare cat /data/api_key
 
 Open `http://localhost:3000` and enter the API Key. Data persists in the volume. For internet access, place an HTTPS reverse proxy in front of `127.0.0.1:3000`. Installing the PWA requires HTTPS or localhost.
 
-The host configuration is mounted read-only at `/etc/pocketshare/config.toml`. Create the file before starting the container. After edits, run `docker compose restart pocketshare`. If you change `path_prefix` or the internal port, also update the health check; port changes require updating the port mapping.
+The host configuration is mounted read-only at `/etc/PocketShare/config.toml`. Create the file before starting the container. After edits, run `docker compose restart pocketshare`. If you change `path_prefix` or the internal port, also update the health check; port changes require updating the port mapping.
 
 </details>
 
@@ -75,20 +75,20 @@ The host configuration is mounted read-only at `/etc/pocketshare/config.toml`. C
 
 The server binary is `pocket-share-server`; the CLI uses the shorter name `pshare` for convenient typing.
 
-The default server configuration on Linux/macOS is `~/.config/pocket-share-server/config.toml` (`$XDG_CONFIG_HOME` overrides `~/.config`). On Windows it is `%APPDATA%/pocket-share-server/config.toml`. Start once to generate it, or pass `pocket-share-server --config /path/to/config.toml`:
+The default server configuration on Linux/macOS is `~/.config/PocketShare/config.toml` (`$XDG_CONFIG_HOME` overrides `~/.config`). On Windows it is `%APPDATA%/PocketShare/config.toml`. Start once to generate it, or pass `pocket-share-server --config /path/to/config.toml`:
 
 ```toml
 listen_addr = "127.0.0.1:3000"
-data_dir = "/home/<user>/.local/share/pocket-share-server"
+data_dir = "/home/<user>/.local/share/PocketShare"
 path_prefix = ""
 max_file_bytes = 104857600
 default_ttl_secs = 3600
 cleanup_interval_secs = 60
 ```
 
-Replace `<user>` with your username and use an absolute path; TOML does not expand `~`. The generated file already contains the correct data path. Restart the server after editing. CLI configuration is stored under the system configuration directory as `pshare/config.json`.
+Replace `<user>` with your username and use an absolute path; TOML does not expand `~`. The generated file already contains the correct data path. Restart the server after editing. CLI configuration is stored under the system configuration directory as `PocketShare/config.json`.
 
-For existing installations, stop the old service and move the old configuration to the new location before starting. Keep its `data_dir` unchanged. While the server is stopped, rename the existing SQLite database to `pocketshare.sqlite`, along with any matching `-wal` and `-shm` files, to retain shares and the API Key. Move the CLI configuration to `pshare/config.json`, or log in again.
+Existing installations need no migration: the server keeps using a config file in the old location (its `data_dir` is unchanged), and the CLI migrates an old `pshare/config.json` to `PocketShare/config.json` automatically.
 
 <details id="21-install-with-a-script">
 <summary>2.1 Install with a script</summary>
@@ -104,7 +104,7 @@ pocket-share-server
 On Linux, stop the foreground server and install the systemd user service:
 
 ```sh
-bash ~/.local/bin/pocketshare-systemd/deploy.sh
+bash ~/.local/bin/PocketShare-systemd/deploy.sh
 ```
 
 To pin a version, download the script and run `VERSION=v0.2.0 sh install-server.sh`.
@@ -142,7 +142,13 @@ pocket-share-server
 <details id="3-cli-installation">
 <summary>3. CLI installation</summary>
 
-Install `pshare` separately on Linux / macOS, without the server or Rust:
+Install `pshare` separately on Linux / macOS, without the server or Rust. With Homebrew:
+
+```sh
+brew install ctxinf/tap/pshare
+```
+
+Or with the install script (run it again to update to the latest release):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ctxinf/PocketShare/main/deploy/install-cli.sh | sh

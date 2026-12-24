@@ -157,7 +157,7 @@ fun MainScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("pshare", fontWeight = FontWeight.SemiBold)
+                        Text("PocketShare", fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier

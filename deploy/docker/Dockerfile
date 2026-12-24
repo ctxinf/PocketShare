@@ -13,10 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && mkdir -p /data && chown 10001:10001 /data
 COPY --from=build /src/server/target/release/pocket-share-server /usr/local/bin/
 COPY --from=build /src/cli/target/release/pshare /usr/local/bin/
-COPY deploy/docker/config.toml /etc/pocketshare/config.toml
+COPY deploy/docker/config.toml /etc/PocketShare/config.toml
 USER 10001:10001
 VOLUME ["/data"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD curl -fsS http://127.0.0.1:3000/health || exit 1
 ENTRYPOINT ["pocket-share-server"]
-CMD ["--config", "/etc/pocketshare/config.toml"]
+CMD ["--config", "/etc/PocketShare/config.toml"]

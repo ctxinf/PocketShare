@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "pshare"
+rootProject.name = "PocketShare"
 include(":app")
