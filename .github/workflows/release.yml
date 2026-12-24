@@ -70,6 +70,8 @@ jobs:
             android/app/*.gradle.kts
             android/gradle/wrapper/gradle-wrapper.properties
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - name: Build APK
         working-directory: android
         env:
