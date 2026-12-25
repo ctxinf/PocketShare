@@ -3,7 +3,7 @@
 
 <p align="center"> 面向个人自用的自托管多端分享工具，用于分享文本和文件。</p>
 
-![PocketShare 操作概览：设置、分享、分享码、终端获取与 Android 客户端](docs/screenshots/overview-full.png)
+![PocketShare 操作概览：设置、分享、分享码、终端获取与 Android 客户端](docs/screenshots/overview.png)
 
 - 纯 HTTP 协议，简单 C/S 架构，交互简单、兼容性强。
 - 多端：Web、CLI、Android（分享入口/出口）

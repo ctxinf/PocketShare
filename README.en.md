@@ -3,7 +3,7 @@
 
 <p align="center">A self-hosted tool for personal use. Share text and files across devices.</p>
 
-![PocketShare overview: settings, sharing, share codes, and terminal retrieval](docs/screenshots/overview-full.png)
+![PocketShare overview: settings, sharing, share codes, and terminal retrieval](docs/screenshots/overview.png)
 
 - Plain HTTP with a simple C/S architecture, straightforward interactions and broad compatibility.
 - Multi-device: Web, CLI, Android (share in / share out)
