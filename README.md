@@ -13,8 +13,8 @@
 ## 目录
 
 - [1. 安装](#1-安装)
-  - [1. Docker](#1-docker)
-  - [2. 二进制/systemd](#2-二进制systemd)
+  - [1. Server 安装（方式一：Docker）](#1-docker)
+  - [2. Server 安装（方式二：二进制/systemd）](#2-二进制systemd)
     - [2.1 通过脚本安装](#21-通过脚本安装)
     - [2.2 直接下载安装](#22-直接下载安装)
     - [2.3 本地安装](#23-本地安装)
@@ -26,7 +26,7 @@
 ## 1. 安装
 
 <details id="1-docker">
-<summary>1. Docker</summary>
+<summary>1. Server 安装（方式一：Docker）</summary>
 
 先将以下内容保存为 `config.toml`，与 `compose.yml` 放在同一目录，按需修改：
 
@@ -69,7 +69,7 @@ docker compose exec pocketshare cat /data/api_key
 </details>
 
 <details id="2-二进制systemd">
-<summary>2. 二进制/systemd</summary>
+<summary>2. Server 安装（方式二：二进制/systemd）</summary>
 
 服务端程序名为 `pocket-share-server`；CLI 程序名为 `pshare`，采用缩写方便手动输入。
 

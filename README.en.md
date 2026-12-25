@@ -13,8 +13,8 @@
 ## Contents
 
 - [1. Installation](#1-installation)
-  - [1. Docker](#1-docker)
-  - [2. Binaries/systemd](#2-binariessystemd)
+  - [1. Server installation (option 1: Docker)](#1-docker)
+  - [2. Server installation (option 2: Binaries/systemd)](#2-binariessystemd)
     - [2.1 Install with a script](#21-install-with-a-script)
     - [2.2 Download directly](#22-download-directly)
     - [2.3 Local installation](#23-local-installation)
@@ -26,7 +26,7 @@
 ## 1. Installation
 
 <details id="1-docker">
-<summary>1. Docker</summary>
+<summary>1. Server installation (option 1: Docker)</summary>
 
 Save the following as `config.toml` next to `compose.yml` and edit it as needed:
 
@@ -69,7 +69,7 @@ The host configuration is mounted read-only at `/etc/PocketShare/config.toml`. C
 </details>
 
 <details id="2-binariessystemd">
-<summary>2. Binaries/systemd</summary>
+<summary>2. Server installation (option 2: Binaries/systemd)</summary>
 
 The server binary is `pocket-share-server`; the CLI uses the shorter name `pshare` for convenient typing.
 
