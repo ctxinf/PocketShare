@@ -68,44 +68,15 @@ docker compose exec pocketshare cat /data/api_key
 <details id="2-二进制systemd">
 <summary>2. Server 安装（方式二：二进制/systemd）</summary>
 
-服务端程序名为 `pocket-share-server`；CLI 程序名为 `pshare`，采用缩写方便手动输入。
+**首先下载**
 
-Linux/macOS 默认服务端配置为 `~/.config/PocketShare/config.toml`（可用 `$XDG_CONFIG_HOME` 替换 `~/.config`），Windows 为 `%APPDATA%/PocketShare/config.toml`。首次启动自动生成，也可用 `pocket-share-server --config /path/to/config.toml` 指定：
-
-```toml
-listen_addr = "127.0.0.1:3000"
-data_dir = "/home/<user>/.local/share/PocketShare"
-path_prefix = ""
-max_file_bytes = 104857600
-default_ttl_secs = 3600
-cleanup_interval_secs = 60
-```
-
-将 `<user>` 替换为用户名并使用绝对路径，TOML 不会展开 `~`；自动生成的配置已填好实际数据路径。修改后重启服务。CLI 配置位于系统配置目录下的 `PocketShare/config.json`。
-
-已有安装无需迁移：服务端会继续使用旧位置的配置文件（其中 `data_dir` 不变），CLI 会把旧 `pshare/config.json` 自动迁移到 `PocketShare/config.json`。
-
-**脚本安装**
-
-Linux / macOS，无需 Rust；安装服务端到 `~/.local/bin`：
+（一）下载方式一：脚本一键安装（Linux / macOS，无需 Rust，装到 `~/.local/bin`）
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ctxinf/PocketShare/main/deploy/install-server.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-pocket-share-server
 ```
 
-Linux 如需 systemd 后台运行，停止前台服务后执行：
-
-```sh
-bash ~/.local/bin/PocketShare-systemd/deploy.sh
-```
-
-可用 `VERSION=v0.2.0` 指定版本（下载脚本后执行 `VERSION=v0.2.0 sh install-server.sh`）。
-
-**直接下载**
-
-Linux 直接下载最新版（自动识别 x86_64 / arm64）并安装到 `~/.local/bin`：
+（二）下载方式二：手动下载（Linux，自动识别 x86_64 / arm64）
 
 ```sh
 case "$(uname -m)" in
@@ -116,17 +87,36 @@ wget "https://github.com/ctxinf/PocketShare/releases/latest/download/PocketShare
 tar xzf "PocketShare-$target.tar.gz"
 mkdir -p ~/.local/bin
 install -m 755 bin/pocket-share-server bin/pshare ~/.local/bin/
+```
+
+其他系统从 [Releases](https://github.com/ctxinf/PocketShare/releases/latest) 下载对应压缩包，解压运行 `bin/pocket-share-server`（Windows 为 `.exe`）。
+
+下载后直接运行：
+
+```sh
 export PATH="$HOME/.local/bin:$PATH"
 pocket-share-server
 ```
 
-需要 systemd 用户服务时，解压后执行 `bash deploy.sh`。其他系统从 [Releases](https://github.com/ctxinf/PocketShare/releases/latest) 下载对应压缩包，解压后运行 `bin/pocket-share-server`（Windows 为 `.exe`）；CLI 为 `bin/pshare`。
+首次运行自动生成配置与 API Key，位置见启动日志。默认配置 `~/.config/PocketShare/config.toml`（Windows 为 `%APPDATA%/PocketShare/config.toml`），改后重启。
 
-首次运行自动生成配置与 API Key，位置见启动日志。修改配置后重启即可。systemd 细节见 [部署说明](deploy/systemd/package-usage.md)。
+（三）安装为服务（Linux systemd 用户服务）
 
-**源码构建**
+脚本安装的：
 
-安装 Rust 工具链和 C/C++ 编译工具后，从源码构建服务端：
+```sh
+bash ~/.local/bin/PocketShare-systemd/deploy.sh
+```
+
+手动下载的，解压目录里执行：
+
+```sh
+bash deploy.sh
+```
+
+细节见 [部署说明](deploy/systemd/package-usage.md)。
+
+（四）（可选）源码构建
 
 ```sh
 git clone https://github.com/ctxinf/PocketShare.git
@@ -134,8 +124,6 @@ cd PocketShare
 cargo build --release --locked --manifest-path server/Cargo.toml
 mkdir -p ~/.local/bin
 install -m 755 server/target/release/pocket-share-server ~/.local/bin/
-export PATH="$HOME/.local/bin:$PATH"
-pocket-share-server
 ```
 
 </details>

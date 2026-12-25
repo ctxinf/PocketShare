@@ -68,44 +68,15 @@ The host configuration is mounted read-only at `/etc/PocketShare/config.toml`. C
 <details id="2-binariessystemd">
 <summary>2. Server installation (option 2: Binaries/systemd)</summary>
 
-The server binary is `pocket-share-server`; the CLI uses the shorter name `pshare` for convenient typing.
+**Download first**
 
-The default server configuration on Linux/macOS is `~/.config/PocketShare/config.toml` (`$XDG_CONFIG_HOME` overrides `~/.config`). On Windows it is `%APPDATA%/PocketShare/config.toml`. Start once to generate it, or pass `pocket-share-server --config /path/to/config.toml`:
-
-```toml
-listen_addr = "127.0.0.1:3000"
-data_dir = "/home/<user>/.local/share/PocketShare"
-path_prefix = ""
-max_file_bytes = 104857600
-default_ttl_secs = 3600
-cleanup_interval_secs = 60
-```
-
-Replace `<user>` with your username and use an absolute path; TOML does not expand `~`. The generated file already contains the correct data path. Restart the server after editing. CLI configuration is stored under the system configuration directory as `PocketShare/config.json`.
-
-Existing installations need no migration: the server keeps using a config file in the old location (its `data_dir` is unchanged), and the CLI migrates an old `pshare/config.json` to `PocketShare/config.json` automatically.
-
-**Install script**
-
-Linux / macOS; installs the server to `~/.local/bin`, without Rust:
+(1) Option 1: install script (Linux / macOS, no Rust, installs to `~/.local/bin`)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ctxinf/PocketShare/main/deploy/install-server.sh | sh
-export PATH="$HOME/.local/bin:$PATH"
-pocket-share-server
 ```
 
-On Linux, stop the foreground server and install the systemd user service:
-
-```sh
-bash ~/.local/bin/PocketShare-systemd/deploy.sh
-```
-
-To pin a version, download the script and run `VERSION=v0.2.0 sh install-server.sh`.
-
-**Direct download**
-
-On Linux, download the latest release (x86_64 / arm64 auto-detected) and install to `~/.local/bin`:
+(2) Option 2: manual download (Linux, x86_64 / arm64 auto-detected)
 
 ```sh
 case "$(uname -m)" in
@@ -116,17 +87,36 @@ wget "https://github.com/ctxinf/PocketShare/releases/latest/download/PocketShare
 tar xzf "PocketShare-$target.tar.gz"
 mkdir -p ~/.local/bin
 install -m 755 bin/pocket-share-server bin/pshare ~/.local/bin/
+```
+
+On other systems, download your OS/architecture from [Releases](https://github.com/ctxinf/PocketShare/releases/latest), extract, and run `bin/pocket-share-server` (`.exe` on Windows).
+
+Then run it:
+
+```sh
 export PATH="$HOME/.local/bin:$PATH"
 pocket-share-server
 ```
 
-For a systemd user service, run `bash deploy.sh` after extracting. On other systems, download your OS/architecture from [Releases](https://github.com/ctxinf/PocketShare/releases/latest), extract, and run `bin/pocket-share-server` (`.exe` on Windows). The CLI is `bin/pshare`.
+The first run creates configuration and an API Key; startup logs show their locations. Default config: `~/.config/PocketShare/config.toml` (`%APPDATA%/PocketShare/config.toml` on Windows). Restart after editing.
 
-The first run creates configuration and an API Key; startup logs show their locations. Restart after changing configuration. See the [deployment guide](deploy/systemd/package-usage.md) for systemd details.
+(3) Install as a service (Linux systemd user service)
 
-**Build from source**
+From the install script:
 
-Install the Rust toolchain and C/C++ build tools, then build the server from source:
+```sh
+bash ~/.local/bin/PocketShare-systemd/deploy.sh
+```
+
+From a manual download, in the extracted directory:
+
+```sh
+bash deploy.sh
+```
+
+See the [deployment guide](deploy/systemd/package-usage.md) for details.
+
+(4) (Optional) Build from source
 
 ```sh
 git clone https://github.com/ctxinf/PocketShare.git
@@ -134,8 +124,6 @@ cd PocketShare
 cargo build --release --locked --manifest-path server/Cargo.toml
 mkdir -p ~/.local/bin
 install -m 755 server/target/release/pocket-share-server ~/.local/bin/
-export PATH="$HOME/.local/bin:$PATH"
-pocket-share-server
 ```
 
 </details>
