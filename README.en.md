@@ -6,12 +6,8 @@
 ![PocketShare overview: settings, sharing, share codes, and terminal retrieval](docs/screenshots/overview-full.png)
 
 - Plain HTTP with a simple C/S architecture, straightforward interactions and broad compatibility.
-- Web client: simple, works across devices, with mobile layouts and PWA support.
-- CLI client: share and download files directly from the terminal, with easy access for agents too.
-- Android client: a native app; share into PocketShare from the system share sheet, or forward shares to other apps.
-- Built with Rust, with low resource usage: server **5.1 MB**, CLI **4.1 MB**, idle server memory approximately **7 MiB**.
-- Simple to use: API Key authentication only, with no accounts or user management.
-- Other details: SQLite for data, filesystem storage for files, automatic cleanup and expiration.
+- Multi-device: Web, CLI, Android (share in / share out)
+- Other details: no user management, API Key authentication only, low resource usage (server 5.1 MB, RSS 7 MiB), SQLite for data, filesystem storage for files, automatic cleanup and expiration.
 
 
 ## Contents
@@ -116,7 +112,22 @@ To pin a version, download the script and run `VERSION=v0.2.0 sh install-server.
 <details id="22-download-directly">
 <summary>2.2 Download directly</summary>
 
-Download your OS/architecture from [Releases](https://github.com/ctxinf/PocketShare/releases/latest), extract, and run `bin/pocket-share-server` (`.exe` on Windows). The CLI is `bin/pshare`. On Linux, `bash deploy.sh` installs a systemd user service.
+On Linux, download the latest release (x86_64 / arm64 auto-detected) and install to `~/.local/bin`:
+
+```sh
+case "$(uname -m)" in
+  x86_64) target=x86_64-unknown-linux-gnu ;;
+  aarch64|arm64) target=aarch64-unknown-linux-gnu ;;
+esac
+wget "https://github.com/ctxinf/PocketShare/releases/latest/download/PocketShare-$target.tar.gz"
+tar xzf "PocketShare-$target.tar.gz"
+mkdir -p ~/.local/bin
+install -m 755 bin/pocket-share-server bin/pshare ~/.local/bin/
+export PATH="$HOME/.local/bin:$PATH"
+pocket-share-server
+```
+
+For a systemd user service, run `bash deploy.sh` after extracting. On other systems, download your OS/architecture from [Releases](https://github.com/ctxinf/PocketShare/releases/latest), extract, and run `bin/pocket-share-server` (`.exe` on Windows). The CLI is `bin/pshare`.
 
 The first run creates configuration and an API Key; startup logs show their locations. Restart after changing configuration. See the [deployment guide](deploy/systemd/package-usage.md) for systemd details.
 

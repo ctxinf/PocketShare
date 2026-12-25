@@ -3,15 +3,11 @@
 
 <p align="center"> 面向个人自用的自托管多端分享工具，用于分享文本和文件。</p>
 
-![PocketShare 操作概览：设置、分享、分享码与终端获取](docs/screenshots/overview-full.png)
+![PocketShare 操作概览：设置、分享、分享码、终端获取与 Android 客户端](docs/screenshots/overview-full.png)
 
 - 纯 HTTP 协议，简单 C/S 架构，交互简单、兼容性强。
-- Web 客户端： 简单、多端适用，适配移动端，支持 PWA。
-- CLI 客户端： 在终端内直接分享和下载文件, 也方便 Agent 直接操作。
-- Android 客户端：原生应用，可从系统分享菜单直接分享到 PocketShare，也可把内容转发到其他应用。
-- Rust 开发，资源占用低：服务端 **5.1 MB**，CLI **4.1 MB**；服务空闲内存占用约 **7 MiB**。
-- 使用简单：无登录注册、无用户管理，仅 API Key 鉴权。
-- 其他细节: sqlite存储数据, 文件系统存储文件, 自动清理, 自动过期.
+- 多端：Web、CLI、Android（分享入口/出口）
+- 其他细节：无用户管理、仅 API Key 鉴权，资源占用低（服务端 5.1 MB，RSS 7 MiB），SQLite 存储数据，文件系统存储文件，自动清理、自动过期。
 
 
 ## 目录
@@ -116,7 +112,22 @@ bash ~/.local/bin/PocketShare-systemd/deploy.sh
 <details id="22-直接下载安装">
 <summary>2.2 直接下载安装</summary>
 
-从 [Releases](https://github.com/ctxinf/PocketShare/releases/latest) 下载对应系统和架构的压缩包，解压后运行 `bin/pocket-share-server`（Windows 为 `.exe`）；CLI 为 `bin/pshare`。Linux 也可执行 `bash deploy.sh` 安装 systemd 用户服务。
+Linux 直接下载最新版（自动识别 x86_64 / arm64）并安装到 `~/.local/bin`：
+
+```sh
+case "$(uname -m)" in
+  x86_64) target=x86_64-unknown-linux-gnu ;;
+  aarch64|arm64) target=aarch64-unknown-linux-gnu ;;
+esac
+wget "https://github.com/ctxinf/PocketShare/releases/latest/download/PocketShare-$target.tar.gz"
+tar xzf "PocketShare-$target.tar.gz"
+mkdir -p ~/.local/bin
+install -m 755 bin/pocket-share-server bin/pshare ~/.local/bin/
+export PATH="$HOME/.local/bin:$PATH"
+pocket-share-server
+```
+
+需要 systemd 用户服务时，解压后执行 `bash deploy.sh`。其他系统从 [Releases](https://github.com/ctxinf/PocketShare/releases/latest) 下载对应压缩包，解压后运行 `bin/pocket-share-server`（Windows 为 `.exe`）；CLI 为 `bin/pshare`。
 
 首次运行自动生成配置与 API Key，位置见启动日志。修改配置后重启即可。systemd 细节见 [部署说明](deploy/systemd/package-usage.md)。
 
