@@ -9,8 +9,8 @@ import pathlib
 import sys
 
 TARGETS = {
-    ("mac", "arm"): "aarch64-apple-darwin",
-    ("mac", "intel"): "x86_64-apple-darwin",
+    ("macos", "arm"): "aarch64-apple-darwin",
+    ("macos", "intel"): "x86_64-apple-darwin",
     ("linux", "arm"): "aarch64-unknown-linux-gnu",
     ("linux", "intel"): "x86_64-unknown-linux-gnu",
 }
@@ -25,7 +25,7 @@ def sha256_of(artifacts: pathlib.Path, target: str) -> str:
 def main() -> None:
     version, artifacts, output = sys.argv[1].lstrip("v"), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
     blocks = []
-    for os_name in ("mac", "linux"):
+    for os_name in ("macos", "linux"):
         lines = [f"  on_{os_name} do"]
         for cpu in ("arm", "intel"):
             target = TARGETS[(os_name, cpu)]
