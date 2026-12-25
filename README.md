@@ -15,9 +15,6 @@
 - [1. 安装](#1-安装)
   - [1. Server 安装（方式一：Docker）](#1-docker)
   - [2. Server 安装（方式二：二进制/systemd）](#2-二进制systemd)
-    - [2.1 通过脚本安装](#21-通过脚本安装)
-    - [2.2 直接下载安装](#22-直接下载安装)
-    - [2.3 本地安装](#23-本地安装)
   - [3. CLI 安装](#3-cli-安装)
   - [4. Android 安装](#4-android-安装)
 - [2. 使用](#2-使用)
@@ -88,8 +85,7 @@ cleanup_interval_secs = 60
 
 已有安装无需迁移：服务端会继续使用旧位置的配置文件（其中 `data_dir` 不变），CLI 会把旧 `pshare/config.json` 自动迁移到 `PocketShare/config.json`。
 
-<details id="21-通过脚本安装">
-<summary>2.1 通过脚本安装</summary>
+**脚本安装**
 
 Linux / macOS，无需 Rust；安装服务端到 `~/.local/bin`：
 
@@ -107,10 +103,7 @@ bash ~/.local/bin/PocketShare-systemd/deploy.sh
 
 可用 `VERSION=v0.2.0` 指定版本（下载脚本后执行 `VERSION=v0.2.0 sh install-server.sh`）。
 
-</details>
-
-<details id="22-直接下载安装">
-<summary>2.2 直接下载安装</summary>
+**直接下载**
 
 Linux 直接下载最新版（自动识别 x86_64 / arm64）并安装到 `~/.local/bin`：
 
@@ -131,10 +124,7 @@ pocket-share-server
 
 首次运行自动生成配置与 API Key，位置见启动日志。修改配置后重启即可。systemd 细节见 [部署说明](deploy/systemd/package-usage.md)。
 
-</details>
-
-<details id="23-本地安装">
-<summary>2.3 本地安装</summary>
+**源码构建**
 
 安装 Rust 工具链和 C/C++ 编译工具后，从源码构建服务端：
 
@@ -147,8 +137,6 @@ install -m 755 server/target/release/pocket-share-server ~/.local/bin/
 export PATH="$HOME/.local/bin:$PATH"
 pocket-share-server
 ```
-
-</details>
 
 </details>
 

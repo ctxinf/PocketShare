@@ -15,9 +15,6 @@
 - [1. Installation](#1-installation)
   - [1. Server installation (option 1: Docker)](#1-docker)
   - [2. Server installation (option 2: Binaries/systemd)](#2-binariessystemd)
-    - [2.1 Install with a script](#21-install-with-a-script)
-    - [2.2 Download directly](#22-download-directly)
-    - [2.3 Local installation](#23-local-installation)
   - [3. CLI installation](#3-cli-installation)
   - [4. Android installation](#4-android-installation)
 - [2. Usage](#2-usage)
@@ -88,8 +85,7 @@ Replace `<user>` with your username and use an absolute path; TOML does not expa
 
 Existing installations need no migration: the server keeps using a config file in the old location (its `data_dir` is unchanged), and the CLI migrates an old `pshare/config.json` to `PocketShare/config.json` automatically.
 
-<details id="21-install-with-a-script">
-<summary>2.1 Install with a script</summary>
+**Install script**
 
 Linux / macOS; installs the server to `~/.local/bin`, without Rust:
 
@@ -107,10 +103,7 @@ bash ~/.local/bin/PocketShare-systemd/deploy.sh
 
 To pin a version, download the script and run `VERSION=v0.2.0 sh install-server.sh`.
 
-</details>
-
-<details id="22-download-directly">
-<summary>2.2 Download directly</summary>
+**Direct download**
 
 On Linux, download the latest release (x86_64 / arm64 auto-detected) and install to `~/.local/bin`:
 
@@ -131,10 +124,7 @@ For a systemd user service, run `bash deploy.sh` after extracting. On other syst
 
 The first run creates configuration and an API Key; startup logs show their locations. Restart after changing configuration. See the [deployment guide](deploy/systemd/package-usage.md) for systemd details.
 
-</details>
-
-<details id="23-local-installation">
-<summary>2.3 Local installation</summary>
+**Build from source**
 
 Install the Rust toolchain and C/C++ build tools, then build the server from source:
 
@@ -147,8 +137,6 @@ install -m 755 server/target/release/pocket-share-server ~/.local/bin/
 export PATH="$HOME/.local/bin:$PATH"
 pocket-share-server
 ```
-
-</details>
 
 </details>
 
