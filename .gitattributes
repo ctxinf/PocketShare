@@ -3,3 +3,5 @@ web/** linguist-vendored
 docs/** linguist-documentation
 deploy/** linguist-vendored
 *.sh text eol=lf
+android/** linguist-vendored linguist-generated
+scripts/** linguist-vendored linguist-generated
